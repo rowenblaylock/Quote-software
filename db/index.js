@@ -3,7 +3,9 @@ const fs = require('fs');
 const Database = require('better-sqlite3');
 const bcrypt = require('bcryptjs');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+// DATA_DIR should point at a persistent volume/disk in production (see README) —
+// most PaaS filesystems are ephemeral and wipe this SQLite file on every deploy otherwise.
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const db = new Database(path.join(DATA_DIR, 'luxview.sqlite'));
@@ -30,6 +32,20 @@ function nextQuoteNumber() {
 function seed() {
   const userCount = db.prepare('SELECT COUNT(*) AS c FROM users').get().c;
   if (userCount > 0) return;
+
+  // Demo accounts/data are for local evaluation only and use well-known passwords.
+  // In production set SEED_DEMO_DATA=false and provide ADMIN_EMAIL + ADMIN_PASSWORD instead —
+  // that creates a single real admin account you can use to create everyone else via /admin.html.
+  if (process.env.SEED_DEMO_DATA === 'false') {
+    if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
+      db.prepare(`INSERT INTO users (email, password_hash, name, role, dealer_id) VALUES (?,?,?, 'admin', NULL)`)
+        .run(process.env.ADMIN_EMAIL.toLowerCase().trim(), bcrypt.hashSync(process.env.ADMIN_PASSWORD, 10), process.env.ADMIN_NAME || 'Admin');
+      console.log(`Created initial admin account: ${process.env.ADMIN_EMAIL}`);
+    } else {
+      console.warn('SEED_DEMO_DATA=false but no ADMIN_EMAIL/ADMIN_PASSWORD set — no accounts exist yet and nobody can log in. Set those env vars and restart.');
+    }
+    return;
+  }
 
   const insertUser = db.prepare(
     `INSERT INTO users (email, password_hash, name, role, dealer_id) VALUES (?,?,?,?,?)`

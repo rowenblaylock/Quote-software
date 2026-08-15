@@ -32,4 +32,31 @@ The server runs on `http://localhost:3000` and creates `data/luxview.sqlite` on 
 
 ## Data model
 
-SQLite tables: `users`, `projects`, `positions`, `revisions`, `pricing_catalog` — see `db/schema.sql`.
+SQLite tables: `users`, `projects`, `positions`, `revisions`, `pricing_catalog`, `sessions` — see `db/schema.sql`.
+
+## Deploying
+
+The app is a single Node process with an on-disk SQLite file, so the two things any host needs to provide are: a **persistent volume/disk** (otherwise the database resets on every redeploy) and a real **`SESSION_SECRET`** (the server refuses to boot in production without one). See `.env.example` for every variable it reads.
+
+### Render
+
+`render.yaml` is a ready-to-use Blueprint: create a new Blueprint instance pointing at this repo and Render will provision the web service plus a 1GB disk mounted at `/data`.
+
+1. Push this repo to GitHub, then in Render: **New → Blueprint**, pick the repo.
+2. Render generates `SESSION_SECRET` for you. Set `ADMIN_EMAIL` / `ADMIN_PASSWORD` (and optionally `ADMIN_NAME`) in the service's environment tab — these bootstrap your one real admin account since `SEED_DEMO_DATA=false` is set in the blueprint, so no demo accounts with known passwords go live.
+3. Deploy. Log in as your admin at the Render URL, then use `/admin.html` to create dealer/customer accounts.
+
+Note: persistent disks require a paid instance type (the blueprint defaults to `starter`, ~$7/mo) — Render's free tier has no disk, so the SQLite file (and every quote in it) is wiped on each redeploy/restart. Fine for a one-off demo, not for real use.
+
+### Railway
+
+`railway.json` sets the build/start commands; Railway auto-detects this as a Node app via Nixpacks.
+
+1. Push this repo to GitHub, then in Railway: **New Project → Deploy from GitHub repo**.
+2. In the service's **Variables** tab set `NODE_ENV=production`, `SESSION_SECRET` (generate one: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`), `SEED_DEMO_DATA=false`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+3. Add a **Volume** (service settings → Volumes), mount it at `/data`, and set `DATA_DIR=/data` as a variable so the SQLite file lives on it instead of the ephemeral container filesystem.
+4. Deploy, then log in as your admin and create the rest of your accounts via `/admin.html`.
+
+### Trying it without persistence
+
+For a quick throwaway preview on either platform, skip the disk/volume step and leave `SEED_DEMO_DATA` unset — you'll get the demo accounts from the table above, but the database resets on every redeploy.

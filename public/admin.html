@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — LuxView Quote Software</title>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="topbar">
+ <div><div class="brand">LUXVIEW QUOTE BUILDER</div><div class="sub">Account Management</div></div>
+ <div class="who"><a href="/portal.html"><button>← Projects</button></a></div>
+</div>
+<div class="wrap">
+ <div class="card">
+  <h2 style="margin-top:0">Create Account</h2>
+  <div class="mini" id="roleHint" style="margin-bottom:12px"></div>
+  <div class="formgrid">
+   <label>Name<input id="uName"></label>
+   <label>Email<input id="uEmail" type="email"></label>
+   <label>Password<input id="uPassword" type="password"></label>
+   <label>Role
+    <select id="uRole">
+     <option value="customer">Customer</option>
+     <option value="dealer">Dealer</option>
+     <option value="admin">Admin</option>
+    </select>
+   </label>
+  </div>
+  <div class="error" id="uErr"></div>
+  <button class="primary" style="margin-top:12px" onclick="createUser()">Create Account</button>
+  <div class="mini" id="uOk" style="margin-top:8px;color:var(--good)"></div>
+ </div>
+</div>
+<script>
+let me=null;
+async function init(){
+ const meData=await fetch('/api/auth/me').then(r=>r.json());
+ me=meData.user;
+ if(!me||(me.role!=='admin'&&me.role!=='dealer')){location.href='/portal.html';return}
+ if(me.role==='dealer'){
+  roleHint.textContent='As a dealer, you can create customer accounts for your own clients.';
+  uRole.value='customer';uRole.disabled=true;
+ } else {
+  roleHint.textContent='As an admin, you can create admin, dealer, or customer accounts.';
+ }
+}
+async function createUser(){
+ uErr.textContent='';uOk.textContent='';
+ const body={name:uName.value.trim(),email:uEmail.value.trim(),password:uPassword.value,role:uRole.value};
+ if(!body.name||!body.email||!body.password){uErr.textContent='All fields are required.';return}
+ const res=await fetch('/api/auth/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const data=await res.json();
+ if(!res.ok){uErr.textContent=data.error||'Could not create account.';return}
+ uOk.textContent=`Created ${data.user.role} account for ${data.user.email}.`;
+ uName.value='';uEmail.value='';uPassword.value='';
+}
+init();
+</script>
+</body>
+</html>

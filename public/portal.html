@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Projects — LuxView Quote Software</title>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="topbar">
+ <div><div class="brand">LUXVIEW QUOTE BUILDER</div><div class="sub">Projects Portal</div></div>
+ <div class="who">
+  <span id="whoName"></span>
+  <a href="/admin.html" id="adminLink" style="display:none"><button>Admin</button></a>
+  <button onclick="logout()">Log Out</button>
+ </div>
+</div>
+<div class="wrap">
+ <div class="between" style="margin-bottom:14px">
+  <h2 style="margin:0">Projects</h2>
+  <button class="primary" id="newProjectBtn" style="display:none" onclick="openNew()">+ New Project</button>
+ </div>
+ <table class="list">
+  <thead><tr>
+   <th>Quote #</th><th>Project</th><th>Client</th><th>Dealer</th><th>Status</th><th>Target</th><th id="totalHead">Total</th><th></th>
+  </tr></thead>
+  <tbody id="rows"></tbody>
+ </table>
+</div>
+
+<div class="modal" id="newModal"><div class="dialog">
+ <h2>New Project</h2>
+ <label>Project Name<input id="pName" placeholder="e.g. Hillside Residence"></label>
+ <div style="height:10px"></div>
+ <label>Client Name<input id="pClient" placeholder="e.g. Jane Homeowner"></label>
+ <div style="height:10px"></div>
+ <label>Target Budget<input id="pTarget" type="number" value="0"></label>
+ <div class="error" id="newErr"></div>
+ <div class="dialogfooter">
+  <button onclick="closeNew()">Cancel</button>
+  <button class="primary" onclick="createProject()">Create Project</button>
+ </div>
+</div></div>
+
+<script>
+let me=null;
+function money(n){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(n||0)}
+
+async function init(){
+ const meRes=await fetch('/api/auth/me').then(r=>r.json());
+ me=meRes.user;
+ if(!me){location.href='/login.html';return}
+ whoName.textContent=`${me.name} · ${me.role}`;
+ if(me.role==='admin'||me.role==='dealer'){newProjectBtn.style.display='';adminLink.style.display='';}
+ if(me.role==='customer'){totalHead.textContent='Your Price';}
+ load();
+}
+
+async function load(){
+ const res=await fetch('/api/projects');
+ const data=await res.json();
+ rows.innerHTML=data.projects.map(p=>{
+  const total = me.role==='dealer'||me.role==='admin' ? p.dealer_total : p.customer_total;
+  const totalLabel = (me.role==='dealer'||me.role==='admin') ? `${money(p.dealer_total)} <span class="mini">/ ${money(p.customer_total)} cust.</span>` : money(p.customer_total);
+  return `<tr onclick="location.href='/quote.html?project=${p.id}'" style="cursor:pointer">
+   <td>${p.quote_number}</td>
+   <td>${p.name}</td>
+   <td>${p.client_name||'—'}</td>
+   <td>${p.dealer_name||'—'}</td>
+   <td><span class="badge ${p.status}">${p.status}</span></td>
+   <td>${money(p.target_budget)}</td>
+   <td>${totalLabel}</td>
+   <td></td>
+  </tr>`;
+ }).join('') || `<tr><td colspan="8" class="mini">No projects yet.</td></tr>`;
+}
+
+function openNew(){pName.value='';pClient.value='';pTarget.value='0';newErr.textContent='';newModal.classList.add('show')}
+function closeNew(){newModal.classList.remove('show')}
+async function createProject(){
+ const name=pName.value.trim();
+ if(!name){newErr.textContent='Project name is required.';return}
+ const res=await fetch('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,client_name:pClient.value.trim(),target_budget:+pTarget.value||0})});
+ const data=await res.json();
+ if(!res.ok){newErr.textContent=data.error||'Could not create project.';return}
+ closeNew();
+ location.href=`/quote.html?project=${data.project.id}`;
+}
+async function logout(){await fetch('/api/auth/logout',{method:'POST'});location.href='/login.html'}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In — LuxView Quote Software</title>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="center-wrap">
+ <div class="card" style="width:min(380px,92vw)">
+  <div style="font-weight:800;font-size:18px;margin-bottom:2px">LUXVIEW QUOTE BUILDER</div>
+  <div class="mini" style="margin-bottom:18px">Sign in to your account</div>
+  <form id="loginForm">
+   <label>Email<input id="email" type="email" required autocomplete="username"></label>
+   <div style="height:10px"></div>
+   <label>Password<input id="password" type="password" required autocomplete="current-password"></label>
+   <div class="error" id="err"></div>
+   <button class="primary" type="submit" style="width:100%;margin-top:10px">Sign In</button>
+  </form>
+  <div class="mini" style="margin-top:16px;line-height:1.6">
+   Demo accounts —<br>
+   Admin: admin@luxview.test / admin123<br>
+   Dealer: dealer@luxview.test / dealer123<br>
+   Customer: customer@luxview.test / customer123
+  </div>
+ </div>
+</div>
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e)=>{
+ e.preventDefault();
+ const email=document.getElementById('email').value.trim();
+ const password=document.getElementById('password').value;
+ const err=document.getElementById('err');
+ err.textContent='';
+ try{
+  const res=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+  const data=await res.json();
+  if(!res.ok){err.textContent=data.error||'Sign in failed.';return}
+  location.href='/portal.html';
+ }catch(e){err.textContent='Network error. Please try again.'}
+});
+</script>
+</body>
+</html>

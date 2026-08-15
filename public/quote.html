@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quote Builder — LuxView Quote Software</title>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+body{background:#f4f5f7}
+.topbar{position:sticky;top:0;z-index:30;padding:12px 18px}
+.metrics{display:flex;gap:22px;align-items:end}.metric{font-size:10px}.metric b{display:block;font-size:18px}
+.target input{width:120px;padding:7px;border:0;border-radius:5px;font-weight:700}
+.toolbar{position:sticky;top:58px;z-index:29;background:#fff;border-bottom:1px solid var(--line);padding:9px 12px;display:flex;gap:7px;flex-wrap:wrap}
+.wrap{padding:14px;overflow:auto;max-width:none}
+.rollbar{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden}
+.rollitem{padding:11px 13px;border-right:1px solid var(--line)}.rollitem:last-child{border-right:0}.rollitem .k{font-size:10px;text-transform:uppercase;color:var(--muted)}.rollitem .v{font-size:20px;font-weight:800}.good .v{color:var(--good)}.bad .v{color:var(--bad)}
+.sheet{border-collapse:separate;border-spacing:0;background:#fff;min-width:1700px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.sheet th,.sheet td{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.sheet th{background:#eef1f5;padding:7px;font-size:11px;text-align:left;position:sticky;top:0;z-index:7}.sheet td{padding:7px;vertical-align:top}
+.st1{position:sticky;left:0;z-index:10;background:#fff!important;width:70px}.st2{position:sticky;left:70px;z-index:10;background:#fff!important;width:80px}.st3{position:sticky;left:150px;z-index:10;background:#fff!important;width:110px}.sheet th.st1,.sheet th.st2,.sheet th.st3{z-index:13;background:#eef1f5!important}
+.revhead{text-align:center!important}.hybridhead{background:#dfe8e2!important}.hybrid{background:#f5f8f6!important}.id{font-weight:700}
+.position-actions{margin-top:8px;display:flex;flex-direction:column;gap:5px}.position-actions button{padding:5px;font-size:10px}
+.revcard{width:260px;border:2px solid transparent;border-radius:7px;padding:7px}.revcard.selected{border-color:#111827;background:var(--select)}
+.fieldgrid{display:grid;grid-template-columns:88px 1fr;gap:3px 6px;font-size:11px}.k{color:var(--muted)}.elev{height:120px;border:1px solid #cfd4db;background:#fafafa;border-radius:4px;margin:7px 0;display:flex;align-items:center;justify-content:center;padding:5px}.price{font-size:18px;font-weight:800}.mini{font-size:10px;color:var(--muted);margin-top:2px}.impact{font-size:10px;margin-top:3px}.impact.good{color:var(--good)}.impact.bad{color:var(--bad)}
+.selectline{border-top:1px solid #dfe3e8;margin-top:6px;padding-top:6px;font-size:11px;font-weight:700;display:flex;gap:6px;align-items:center}.selectline input{width:16px;height:16px}.actions{display:flex;justify-content:flex-end;margin-top:5px}.small{font-size:10px;padding:5px 7px}
+.empty{width:260px;min-height:180px;display:flex;align-items:center;justify-content:center;color:#9aa1a9;font-size:11px}
+.dialog{max-height:92vh;overflow:auto}
+.dialog h3{margin:18px 0 8px;font-size:14px}
+.preview{margin-top:14px;border:1px solid var(--line);padding:12px;border-radius:6px;background:#fafafa}.preview .elev{height:220px}
+.portal-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.panel{border:1px solid var(--line);border-radius:7px;padding:12px;background:#fafafa}.drop{border:2px dashed #c6ccd3;border-radius:7px;padding:26px;text-align:center;background:#fff}.filelist{font-size:11px;margin-top:10px}.notice{font-size:11px;background:#fff7e8;border:1px solid #ead8b7;padding:9px;border-radius:6px;margin-top:10px}
+.pricingtable{width:100%;border-collapse:collapse;font-size:11px}.pricingtable th,.pricingtable td{border:1px solid var(--line);padding:6px;text-align:left}.pricingtable input{width:100%;padding:5px}
+.terms{width:100%;min-height:320px;padding:10px;border:1px solid #ccd2d8;border-radius:6px;resize:vertical}
+.price-switch{display:flex;gap:4px;padding:3px;background:#eef1f5;border-radius:7px}
+.price-switch button{padding:6px 9px;font-size:10px;border:0;background:transparent}
+.price-switch button.active{background:#111827;color:#fff}
+.print-only{display:none}
+.print-head{margin-bottom:18px}
+.print-head h1{margin:0;font-size:22px}.print-head .meta{margin-top:6px;font-size:11px;color:#555}
+.print-table{width:100%;border-collapse:collapse;font-size:10px}
+.print-table th,.print-table td{border:1px solid #bbb;padding:6px;vertical-align:top}
+.print-table th{background:#eee}
+.print-elev{width:180px;height:90px}
+.print-total{font-size:18px;font-weight:800;text-align:right;margin-top:14px}
+@media print{
+ body{background:#fff}
+ .topbar,.toolbar,.wrap,.modal{display:none!important}
+ .print-only{display:block!important;padding:18px}
+ @page{size:landscape;margin:0.35in}
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+ <div class="between" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:18px">
+  <div>
+   <div class="brand">LUXVIEW QUOTE BUILDER</div>
+   <div class="sub" id="quoteSub">Loading…</div>
+  </div>
+  <div class="metrics">
+   <div class="target metric">CLIENT TARGET<input id="targetInput" type="number" value="0" onchange="setTarget(this.value)"></div>
+   <div class="metric">SELECTED TOTAL<b id="totalMetric">$0</b></div>
+   <div class="metric">REMAINING<b id="remainMetric">$0</b></div>
+  </div>
+  <div class="who">
+   <a href="/portal.html"><button>← Projects</button></a>
+  </div>
+ </div>
+</div>
+
+<div class="toolbar" id="toolbar">
+ <button class="primary" id="addPositionBtn" onclick="openAddPosition()">+ Add Position</button>
+ <button id="uploadBtn" onclick="openUpload()">Upload Schedule</button>
+ <button id="pricingBtn" onclick="openPricing()">Pricing Portal</button>
+ <div class="price-switch" id="priceSwitch">
+  <button id="dealerViewBtn" onclick="setPriceMode('dealer')">Dealer Cost</button>
+  <button id="customerViewBtn" class="active" onclick="setPriceMode('customer')">Customer Cost</button>
+ </div>
+ <button id="printDealerBtn" onclick="printQuote('dealer')">Print Dealer PDF</button>
+ <button onclick="printQuote('customer')">Print Customer PDF</button>
+ <button id="termsBtn" onclick="openTerms()">Terms of Agreement</button>
+ <button id="resetBtn" onclick="resetSelections()">Reset to Rev 00</button>
+ <button onclick="exportJSON()">Export Project JSON</button>
+</div>
+
+<div class="wrap">
+ <div class="rollbar">
+  <div class="rollitem"><div class="k">Target</div><div class="v" id="rollTarget">$0</div></div>
+  <div class="rollitem"><div class="k">Rolling Selected Total</div><div class="v" id="rollTotal">$0</div></div>
+  <div class="rollitem" id="remainBox"><div class="k">Remaining / Over</div><div class="v" id="rollRemain">$0</div></div>
+  <div class="rollitem"><div class="k">Savings vs Rev 00</div><div class="v" id="rollSavings">$0</div></div>
+  <div class="rollitem"><div class="k">Value-Maximizing Total</div><div class="v" id="rollMax">$0</div></div>
+  <div class="rollitem"><div class="k">Value-Engineered Total</div><div class="v" id="rollMin">$0</div></div>
+ </div>
+
+ <table class="sheet">
+  <thead id="thead"></thead>
+  <tbody id="tbody"></tbody>
+ </table>
+</div>
+
+<div class="print-only" id="printArea"></div>
+
+<!-- Add Position -->
+<div class="modal" id="positionModal"><div class="dialog" style="width:min(620px,94vw)">
+ <h2>Add Position</h2>
+ <div class="formgrid" style="grid-template-columns:repeat(3,1fr)">
+  <label>Level
+   <select id="pLevel"><option>L0</option><option selected>L1</option><option>L2</option><option>L3</option></select>
+  </label>
+  <label>Room ID<input id="pRoom" placeholder="e.g. 205"></label>
+  <label>Window / Door ID<input id="pWindow" placeholder="e.g. W03 or D01"></label>
+ </div>
+ <div class="preview" style="margin-top:14px">
+  <b>Position ID Preview</b>
+  <div id="positionPreview" style="font-size:22px;font-weight:800;margin-top:6px">L1-—-—</div>
+  <div class="mini">Position ID = Level + Room ID + Window/Door ID</div>
+ </div>
+ <div class="error" id="posErr"></div>
+ <div class="dialogfooter">
+  <button onclick="closeModal('positionModal')">Cancel</button>
+  <button class="primary" onclick="createPosition()">Create Position</button>
+ </div>
+</div></div>
+
+<!-- Revision editor -->
+<div class="modal" id="editModal"><div class="dialog">
+ <h2 id="editTitle">Edit Revision</h2>
+ <div class="formgrid" style="grid-template-columns:repeat(4,1fr)">
+  <label>System Type<select id="fSystem" onchange="syncTypes();reprice();updatePreview()"></select></label>
+  <label>Type<select id="fType" onchange="reprice();updatePreview()"></select></label>
+  <label>Configuration<input id="fConfig" oninput="updatePreview()"></label>
+  <label>Operation Type<select id="fOperation"><option>Sliding</option><option>Fixed</option><option>Casement</option><option>Awning</option><option>Tilt/Turn</option><option>Door</option></select></label>
+  <label>Mullions<input id="fMullions" type="number" min="0" oninput="updatePreview()"></label>
+  <label>Transoms<input id="fTransoms" type="number" min="0" oninput="updatePreview()"></label>
+  <label>Glass<select id="fGlass" onchange="reprice()"><option>SNX 62/27</option><option>SNX 60</option><option>Low-Iron</option><option>Mid-Iron</option><option>Laminated</option><option>Clear</option></select></label>
+  <label>Color<select id="fColor"><option>Black</option><option>Warm Bronze</option><option>Clear Anodized</option><option>Custom</option></select></label>
+  <label>Width (in)<input id="fWidth" type="number" min="1" oninput="reprice();updatePreview()"></label>
+  <label>Height (in)<input id="fHeight" type="number" min="1" oninput="reprice();updatePreview()"></label>
+  <label>Install<input id="fInstall" type="number" min="0" oninput="reprice()"></label>
+  <label>Dealer Cost<input id="fDealerCost" type="number" min="0" oninput="applyMarkup()"></label>
+  <label>Customer Cost<input id="fPrice" type="number" min="0"></label>
+  <label>Dealer Markup %<input id="fMarkup" type="number" min="0" value="35" oninput="applyMarkup()"></label>
+ </div>
+ <div class="preview"><b>Scaled Elevation Preview</b><div class="elev" id="editPreview"></div><div id="calcBreakdown" class="mini"></div></div>
+ <div class="dialogfooter"><button onclick="closeModal('editModal')">Cancel</button><button class="primary" onclick="saveRevision()">Save Revision</button></div>
+</div></div>
+
+<!-- Upload portal -->
+<div class="modal" id="uploadModal"><div class="dialog">
+ <h2>Schedule Intake Portal</h2>
+ <div class="portal-grid">
+  <div class="panel">
+   <div class="drop">
+    <b>Upload Window / Door Schedule</b><br><span class="mini">JPEG, PNG, PDF, XLSX, XLS, CSV</span><br><br>
+    <input id="scheduleFiles" type="file" multiple accept=".jpg,.jpeg,.png,.pdf,.xlsx,.xls,.csv" onchange="showFiles()">
+   </div>
+   <div class="filelist" id="fileList">No files selected.</div>
+   <div class="notice">
+    This MVP can directly parse CSV schedules in-browser. PDF/JPEG/Excel files are accepted into the intake queue, but full OCR/XLSX extraction requires the production document-processing backend that will create Rev 00 automatically.
+   </div>
+  </div>
+  <div class="panel">
+   <b>Rev 00 Mapping</b>
+   <div class="mini" style="margin:7px 0 10px">Expected columns when using CSV: Level, Room ID, Window ID, System, Type, Configuration, Glass, Color, Width, Height, Install, Dealer Cost, Price.</div>
+   <button class="primary" onclick="scanFiles()">Scan / Create Rev 00</button>
+   <div id="scanResult" class="filelist"></div>
+  </div>
+ </div>
+ <div class="dialogfooter"><button onclick="closeModal('uploadModal')">Close</button></div>
+</div></div>
+
+<!-- Pricing portal -->
+<div class="modal" id="pricingModal"><div class="dialog">
+ <h2>Pricing Portal</h2>
+ <div class="mini">Pricing hierarchy: System → Type. Profile material is priced by perimeter linear feet; glass by square feet; install is revision-specific. Changes save immediately.</div>
+ <h3>System / Type Pricing</h3>
+ <table class="pricingtable">
+  <thead><tr><th>System</th><th>Type</th><th>Barcode</th><th>Profile $ / LF</th><th>Glass $ / SF</th><th>Face Width (in)</th><th>Depth (in)</th><th></th></tr></thead>
+  <tbody id="pricingBody"></tbody>
+ </table>
+ <button style="margin-top:8px" onclick="addPricingRow()">+ Add Pricing Row</button>
+ <div class="dialogfooter"><button class="primary" onclick="closeModal('pricingModal')">Done</button></div>
+</div></div>
+
+<!-- Terms -->
+<div class="modal" id="termsModal"><div class="dialog">
+ <h2>Terms of Agreement</h2>
+ <textarea class="terms" id="termsText"></textarea>
+ <div class="dialogfooter"><button onclick="closeModal('termsModal')">Cancel</button><button class="primary" id="saveTermsBtn" onclick="saveTerms()">Save Terms</button></div>
+</div></div>
+
+<script>
+const projectId = new URLSearchParams(location.search).get('project');
+let me=null, project=null, positions=[], pricing=[], priceMode='customer', editRef=null;
+
+function money(n){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(n||0)}
+function isStaff(){return me && (me.role==='admin'||me.role==='dealer')}
+function revValue(r,mode=priceMode){return mode==="dealer"?(+r.dealer_cost||0):(+r.customer_cost||0)}
+function modeLabel(){return priceMode==="dealer"?"Dealer Cost":"Customer Cost"}
+function maxRevs(){return Math.max(...positions.map(p=>p.revs.length),1)}
+
+async function api(url,opts={}){
+ const res=await fetch(url,{headers:{'Content-Type':'application/json'},...opts});
+ const data=await res.json().catch(()=>({}));
+ if(!res.ok) throw new Error(data.error||'Request failed');
+ return data;
+}
+
+async function init(){
+ if(!projectId){document.body.innerHTML='<div class="wrap">No project specified. <a href="/portal.html">Back to Projects</a></div>';return}
+ const meData=await api('/api/auth/me');
+ me=meData.user;
+ if(!me){location.href='/login.html';return}
+ if(!isStaff()){
+  priceMode='customer';
+  addPositionBtn.style.display='none';uploadBtn.style.display='none';pricingBtn.style.display='none';
+  priceSwitch.style.display='none';printDealerBtn.style.display='none';resetBtn.style.display='none';
+  saveTermsBtn.style.display='none';termsText_readonly();
+ }
+ await loadProject();
+}
+function termsText_readonly(){document.getElementById('termsText').setAttribute('readonly','readonly')}
+
+async function loadProject(){
+ const data=await api(`/api/projects/${projectId}`);
+ project=data.project;
+ positions=data.positions;
+ quoteSub.textContent=`${project.quote_number} · ${project.name}`;
+ targetInput.value=project.target_budget;
+ targetInput.disabled=!isStaff();
+ if(isStaff()){
+  try{ pricing=(await api('/api/pricing')).pricing; }catch(e){pricing=[]}
+ }
+ render();
+}
+
+function pricingRowFor(r){return pricing.find(x=>x.system===r.system&&x.type===r.type)||pricing.find(x=>x.type===r.type)||pricing[0]}
+function profileFace(r){const row=pricingRowFor(r);return row?row.face:2}
+
+function elevationSVG(r){
+ const config=(r.config||"O").replace(/[^OX]/gi,"").toUpperCase()||"O",n=config.length;
+ const W=220,H=110,face=profileFace(r);
+ const scale=Math.min((W-20)/(r.width||100),(H-20)/(r.height||100));
+ const dw=(r.width||100)*scale,dh=(r.height||100)*scale,x=(W-dw)/2,y=(H-dh)/2;
+ const stroke=Math.max(2,Math.min(8,face*scale*0.6));
+ let lines="",labels="";
+ for(let i=1;i<n;i++){let xx=x+dw*i/n;lines+=`<line x1="${xx}" y1="${y}" x2="${xx}" y2="${y+dh}" stroke="#2c333a" stroke-width="${Math.max(1.5,stroke*.55)}"/>`}
+ for(let i=0;i<n;i++){let xx=x+dw*(i+.5)/n,yy=y+dh/2;labels+=`<text x="${xx}" y="${yy}" text-anchor="middle" font-size="12" font-family="Arial">${config[i]}</text>`;if(config[i]==="X")labels+=`<text x="${xx}" y="${yy+16}" text-anchor="middle" font-size="11" font-family="Arial">${i<n/2?">":"<"}</text>`}
+ let trans="";let t=Math.max(0,+r.transoms||0);for(let j=1;j<=t;j++){let yy=y+dh*j/(t+1);trans+=`<line x1="${x}" y1="${yy}" x2="${x+dw}" y2="${yy}" stroke="#2c333a" stroke-width="${Math.max(1.5,stroke*.55)}"/>`}
+ return `<svg viewBox="0 0 ${W} ${H}"><rect x="${x}" y="${y}" width="${dw}" height="${dh}" fill="none" stroke="#111827" stroke-width="${stroke}"/>${lines}${trans}${labels}</svg>`
+}
+
+function revCard(r,pi,ri,isHybrid=false){
+ if(!r)return`<div class="empty">No revision for this position</div>`;
+ const p=positions[pi],selected=p.selected===ri,cur=revValue(p.revs[p.selected]),impact=revValue(r)-cur;
+ const staff=isStaff();
+ return `<div class="revcard ${selected&&!isHybrid?'selected':''}">
+  <div class="fieldgrid">
+   <div class="k">System</div><div><b>${r.system}</b></div>
+   <div class="k">Type</div><div>${r.type}</div>
+   <div class="k">Config</div><div>${r.config} · ${r.mullions}M / ${r.transoms}T</div>
+   <div class="k">Operation</div><div>${r.operation}</div>
+   <div class="k">Glass</div><div>${r.glass}</div>
+   <div class="k">Color</div><div>${r.color}</div>
+   <div class="k">Size</div><div>${r.width}" × ${r.height}"</div>
+  </div>
+  <div class="elev">${elevationSVG(r)}</div>
+  <div class="price">${money(revValue(r))}</div>
+  <div class="mini">${modeLabel()} · Install: ${money(r.install)}</div>
+  ${staff?`<div class="mini">Dealer ${money(r.dealer_cost)} · Customer ${money(r.customer_cost)}</div>`:''}
+  ${!isHybrid?`<div class="impact ${impact<0?'good':impact>0?'bad':''}">${impact===0?'Current selection':(impact<0?money(Math.abs(impact))+' lower':money(impact)+' higher')}</div>
+  <div class="selectline"><input type="radio" name="p${pi}" ${selected?'checked':''} onclick="selectRevision(${pi},${ri})"><span>${selected?'Selected':'Select revision'}</span></div>
+  ${staff?`<div class="actions"><button class="small" onclick="editRevision(${pi},${ri})">Edit</button></div>`:''}`:`<div class="mini">Using Rev ${String(ri).padStart(2,"0")}</div>`}
+ </div>`
+}
+
+function totals(){
+ let selected=0,base=0,valueMax=0,valueMin=0;
+ positions.forEach(p=>{
+   selected+=revValue(p.revs[p.selected]);
+   base+=revValue(p.revs[0]);
+   const prices=p.revs.map(r=>revValue(r)).filter(v=>Number.isFinite(v));
+   if(prices.length){valueMax+=Math.max(...prices);valueMin+=Math.min(...prices);}
+ });
+ return{selected,base,remaining:(+project.target_budget||0)-selected,savings:base-selected,valueMax,valueMin};
+}
+
+function render(){
+ const cols=maxRevs();
+ thead.innerHTML=`<tr><th class="st1">Level</th><th class="st2">Room ID</th><th class="st3">Window ID</th>${Array.from({length:cols},(_,i)=>`<th class="revhead">Rev ${String(i).padStart(2,"0")}</th>`).join("")}<th class="revhead hybridhead">★ Hybrid</th></tr>`;
+ const staff=isStaff();
+ tbody.innerHTML=positions.map((p,pi)=>`<tr>
+  <td class="st1 id">${p.level}</td><td class="st2 id">${p.room}</td>
+  <td class="st3 id">${p.window_id}<div class="mini">${p.level}-${p.room}-${p.window_id}</div>${staff?`<div class="position-actions"><button onclick="addLineRevision(${pi})">+ Add Revision</button><button onclick="editPosition(${pi})">Edit ID</button></div>`:''}</td>
+  ${Array.from({length:cols},(_,ri)=>`<td>${revCard(p.revs[ri],pi,ri,false)}</td>`).join("")}
+  <td class="hybrid">${revCard(p.revs[p.selected],pi,p.selected,true)}</td></tr>`).join("") || `<tr><td colspan="4" class="mini">No positions yet.</td></tr>`;
+
+ const t=totals();
+ totalMetric.textContent=money(t.selected);
+ remainMetric.textContent=(t.remaining>=0?"Under ":"Over ")+money(Math.abs(t.remaining));
+ rollTarget.textContent=money(project.target_budget);rollTotal.textContent=money(t.selected);
+ rollRemain.textContent=(t.remaining>=0?"Under ":"Over ")+money(Math.abs(t.remaining));
+ rollSavings.textContent=money(t.savings);rollMax.textContent=money(t.valueMax);rollMin.textContent=money(t.valueMin);
+ remainBox.className="rollitem "+(t.remaining>=0?"good":"bad");
+ dealerViewBtn.classList.toggle("active",priceMode==="dealer");
+ customerViewBtn.classList.toggle("active",priceMode==="customer");
+}
+
+async function setTarget(v){
+ project.target_budget=Math.max(0,+v||0);
+ render();
+ try{await api(`/api/projects/${projectId}`,{method:'PATCH',body:JSON.stringify({target_budget:project.target_budget})})}catch(e){}
+}
+function setPriceMode(mode){priceMode=mode;render()}
+async function selectRevision(pi,ri){
+ const p=positions[pi];p.selected=ri;render();
+ try{await api(`/api/projects/${projectId}/positions/${p.id}`,{method:'PATCH',body:JSON.stringify({selected:ri})})}catch(e){alert(e.message)}
+}
+async function resetSelections(){
+ for(const p of positions){p.selected=0;await api(`/api/projects/${projectId}/positions/${p.id}`,{method:'PATCH',body:JSON.stringify({selected:0})})}
+ render();
+}
+async function addLineRevision(pi){
+ const p=positions[pi],src=p.revs[p.selected]||p.revs[p.revs.length-1];
+ const body={system:src.system,type:src.type,config:src.config,mullions:src.mullions,transoms:src.transoms,operation:src.operation,glass:src.glass,color:src.color,width:src.width,height:src.height,install:src.install,dealer_cost:src.dealer_cost,customer_cost:src.customer_cost};
+ const data=await api(`/api/projects/${projectId}/positions/${p.id}/revisions`,{method:'POST',body:JSON.stringify(body)});
+ p.revs=data.revs;render();editRevision(pi,p.revs.length-1);
+}
+
+function openAddPosition(){pLevel.value="L1";pRoom.value="";pWindow.value="";posErr.textContent="";updatePositionPreview();openModal("positionModal");setTimeout(()=>pRoom.focus(),50);}
+function updatePositionPreview(){
+ const level=(pLevel.value||"—").trim(),room=(pRoom.value||"—").trim().toUpperCase(),win=(pWindow.value||"—").trim().toUpperCase();
+ positionPreview.textContent=`${level}-${room}-${win}`;
+}
+async function createPosition(){
+ const level=(pLevel.value||"").trim().toUpperCase(),room=(pRoom.value||"").trim().toUpperCase(),win=(pWindow.value||"").trim().toUpperCase();
+ if(!level||!room||!win){posErr.textContent="Level, Room ID, and Window / Door ID are required.";return}
+ try{
+  const data=await api(`/api/projects/${projectId}/positions`,{method:'POST',body:JSON.stringify({level,room,window_id:win,revision:{system:"Window",type:"LX80 Fixed",config:"O",mullions:0,transoms:0,operation:"Fixed",glass:"SNX 62/27",color:"Black",width:72,height:72,install:750,dealer_cost:3600,customer_cost:5000}})});
+  closeModal("positionModal");
+  positions.push(data.position);render();
+  editRevision(positions.length-1,0);
+ }catch(e){posErr.textContent=e.message}
+}
+document.addEventListener("input",e=>{if(["pRoom","pWindow"].includes(e.target.id))updatePositionPreview();});
+document.addEventListener("change",e=>{if(e.target.id==="pLevel")updatePositionPreview();});
+
+async function editPosition(pi){
+ const p=positions[pi],v=prompt("Position ID as Level,Room,Window",`${p.level},${p.room},${p.window_id}`);
+ if(!v)return;const a=v.split(",");if(a.length<3)return;
+ const level=a[0].trim(),room=a[1].trim(),window_id=a[2].trim();
+ const data=await api(`/api/projects/${projectId}/positions/${p.id}`,{method:'PATCH',body:JSON.stringify({level,room,window_id})});
+ Object.assign(p,{level:data.position.level,room:data.position.room,window_id:data.position.window_id});render();
+}
+
+function openModal(id){document.getElementById(id).classList.add("show")}
+function closeModal(id){document.getElementById(id).classList.remove("show")}
+
+function editRevision(pi,ri){
+ editRef={pi,ri};
+ const p=positions[pi],r=p.revs[ri];
+ editTitle.textContent=`Edit ${p.level}-${p.room}-${p.window_id} · Rev ${String(ri).padStart(2,"0")}`;
+ fSystem.innerHTML=[...new Set(pricing.map(x=>x.system))].map(x=>`<option>${x}</option>`).join("");
+ fSystem.value=r.system;syncTypes();fType.value=r.type;fConfig.value=r.config;fOperation.value=r.operation;
+ fMullions.value=r.mullions;fTransoms.value=r.transoms;fGlass.value=r.glass;fColor.value=r.color;
+ fWidth.value=r.width;fHeight.value=r.height;fInstall.value=r.install||0;
+ fDealerCost.value=r.dealer_cost||0;fPrice.value=r.customer_cost||0;fMarkup.value=35;
+ updatePreview();openModal("editModal");
+}
+function syncTypes(){const vals=pricing.filter(x=>x.system===fSystem.value);fType.innerHTML=vals.map(x=>`<option>${x.type}</option>`).join("")}
+function formRev(){return{system:fSystem.value,type:fType.value,config:fConfig.value,mullions:+fMullions.value||0,transoms:+fTransoms.value||0,operation:fOperation.value,glass:fGlass.value,color:fColor.value,width:+fWidth.value||0,height:+fHeight.value||0,install:+fInstall.value||0,dealer_cost:+fDealerCost.value||0,customer_cost:+fPrice.value||0}}
+function reprice(){
+ const r=formRev(),pr=pricing.find(x=>x.system===r.system&&x.type===r.type);if(!pr)return;
+ const perimeter=((r.width+r.height)*2)/12,area=(r.width*r.height)/144;
+ const profile=perimeter*pr.profile_lf_cost,glass=area*pr.glass_sf_cost,dealer=profile+glass+r.install;
+ fDealerCost.value=Math.round(dealer);
+ applyMarkup();
+ calcBreakdown.textContent=`Dealer: Profile ${perimeter.toFixed(1)} LF × ${money(pr.profile_lf_cost)} = ${money(profile)} · Glass ${area.toFixed(1)} SF × ${money(pr.glass_sf_cost)} = ${money(glass)} · Install ${money(r.install)} · Dealer Cost ${money(dealer)}`;
+}
+function applyMarkup(){
+ const dealer=+fDealerCost.value||0,markup=(+fMarkup.value||0)/100;
+ fPrice.value=Math.round(dealer*(1+markup));
+}
+function updatePreview(){
+ editPreview.innerHTML=elevationSVG(formRev());
+ const pr=pricing.find(x=>x.system===fSystem.value&&x.type===fType.value);
+ if(pr)calcBreakdown.textContent=`Barcode ${pr.barcode||'—'} · Profile face ${pr.face}" · Depth ${pr.depth}"`;
+}
+async function saveRevision(){
+ const r=formRev(),p=positions[editRef.pi];
+ const data=await api(`/api/projects/${projectId}/positions/${p.id}/revisions/${editRef.ri}`,{method:'PUT',body:JSON.stringify(r)});
+ p.revs[editRef.ri]=data.revision;closeModal("editModal");render();
+}
+
+function openUpload(){scanResult.textContent="";showFiles();openModal("uploadModal")}
+function showFiles(){const fs=[...(scheduleFiles.files||[])];fileList.innerHTML=fs.length?fs.map(f=>`• ${f.name} <span class="badge">${Math.round(f.size/1024)} KB</span>`).join("<br>"):"No files selected."}
+function scanFiles(){
+ const fs=[...(scheduleFiles.files||[])];if(!fs.length){scanResult.textContent="Select at least one file.";return}
+ const csv=fs.find(f=>f.name.toLowerCase().endsWith(".csv"));
+ if(!csv){scanResult.innerHTML=`${fs.length} file(s) queued for production document scan. No CSV detected, so this MVP did not alter positions.`;return}
+ const reader=new FileReader();
+ reader.onload=async e=>{
+  try{
+   const rows=parseCSV(e.target.result);let created=0;
+   for(const o of rows){
+    const level=o["Level"]||o["level"],room=o["Room ID"]||o["Room"]||o["room"],win=o["Window ID"]||o["Window"]||o["window"];
+    if(!level||!room||!win)continue;
+    const body={level,room,window_id:win,revision:{
+     system:o["System"]||"Window",type:o["Type"]||"LX80 Fixed",config:o["Configuration"]||"O",
+     mullions:+(o["Mullions"]||0),transoms:+(o["Transoms"]||0),operation:o["Operation"]||"Fixed",
+     glass:o["Glass"]||"SNX 62/27",color:o["Color"]||"Black",width:+(o["Width"]||72),height:+(o["Height"]||72),
+     install:+(o["Install"]||0),dealer_cost:+(o["Dealer Cost"]||o["DealerCost"]||0),customer_cost:+(o["Customer Cost"]||o["Price"]||0)
+    }};
+    try{const data=await api(`/api/projects/${projectId}/positions`,{method:'POST',body:JSON.stringify(body)});positions.push(data.position);created++}catch(e){}
+   }
+   render();scanResult.textContent=`Created ${created} Rev 00 position(s) from CSV.`;
+  }catch(err){scanResult.textContent="CSV parse failed: "+err.message}
+ };
+ reader.readAsText(csv);
+}
+function parseCSV(txt){const lines=txt.trim().split(/\r?\n/),headers=splitCSV(lines[0]);return lines.slice(1).filter(Boolean).map(line=>{const vals=splitCSV(line),o={};headers.forEach((h,i)=>o[h.trim()]=(vals[i]||"").trim());return o})}
+function splitCSV(line){const a=[];let cur="",q=false;for(let i=0;i<line.length;i++){const c=line[i];if(c=='"'){if(q&&line[i+1]=='"'){cur+='"';i++}else q=!q}else if(c===","&&!q){a.push(cur);cur=""}else cur+=c}a.push(cur);return a}
+
+async function openPricing(){pricing=(await api('/api/pricing')).pricing;renderPricing();openModal("pricingModal")}
+function renderPricing(){
+ pricingBody.innerHTML=pricing.map((r,i)=>`<tr>
+  <td><input value="${r.system}" onchange="updatePricingField(${i},'system',this.value)"></td>
+  <td><input value="${r.type}" onchange="updatePricingField(${i},'type',this.value)"></td>
+  <td><input value="${r.barcode||''}" onchange="updatePricingField(${i},'barcode',this.value)"></td>
+  <td><input type="number" value="${r.profile_lf_cost}" onchange="updatePricingField(${i},'profile_lf_cost',+this.value)"></td>
+  <td><input type="number" value="${r.glass_sf_cost}" onchange="updatePricingField(${i},'glass_sf_cost',+this.value)"></td>
+  <td><input type="number" step=".1" value="${r.face}" onchange="updatePricingField(${i},'face',+this.value)"></td>
+  <td><input type="number" step=".1" value="${r.depth}" onchange="updatePricingField(${i},'depth',+this.value)"></td>
+  <td><button class="small" onclick="deletePricingRow(${i})">Delete</button></td>
+ </tr>`).join("");
+}
+async function updatePricingField(i,field,value){
+ const row=pricing[i];row[field]=value;
+ try{await api(`/api/pricing/${row.id}`,{method:'PUT',body:JSON.stringify({[field]:value})})}catch(e){alert(e.message)}
+}
+async function addPricingRow(){
+ const data=await api('/api/pricing',{method:'POST',body:JSON.stringify({system:"New System",type:"New Type",barcode:"",profile_lf_cost:0,glass_sf_cost:0,face:2,depth:3})});
+ pricing.push(data.pricing);renderPricing();
+}
+async function deletePricingRow(i){
+ const row=pricing[i];
+ try{await api(`/api/pricing/${row.id}`,{method:'DELETE'})}catch(e){alert(e.message);return}
+ pricing.splice(i,1);renderPricing();
+}
+
+function openTerms(){termsText.value=project.terms||"";openModal("termsModal")}
+async function saveTerms(){
+ project.terms=termsText.value;
+ await api(`/api/projects/${projectId}`,{method:'PATCH',body:JSON.stringify({terms:project.terms})});
+ closeModal("termsModal");
+}
+
+function printQuote(mode){
+ const label=mode==="dealer"?"DEALER COST VERSION":"CUSTOMER COST VERSION";
+ const rows=positions.map(p=>{
+   const r=p.revs[p.selected];
+   return `<tr>
+    <td><b>${p.level}-${p.room}-${p.window_id}</b><br>${r.system} / ${r.type}</td>
+    <td><div class="print-elev">${elevationSVG(r)}</div></td>
+    <td>${r.config}<br>${r.width}" × ${r.height}"<br>${r.glass}<br>${r.color}</td>
+    <td>${money(r.install)}</td>
+    <td><b>${money(revValue(r,mode))}</b></td>
+   </tr>`;
+ }).join("");
+ const total=positions.reduce((s,p)=>s+revValue(p.revs[p.selected],mode),0);
+ printArea.innerHTML=`<div class="print-head">
+  <h1>${project.name}</h1>
+  <div class="meta">${project.quote_number} · ${label} · Selected revisions only</div>
+ </div>
+ <table class="print-table">
+  <thead><tr><th>Position</th><th>Elevation</th><th>Configuration</th><th>Install</th><th>${mode==="dealer"?"Dealer Cost":"Customer Cost"}</th></tr></thead>
+  <tbody>${rows}</tbody>
+ </table>
+ <div class="print-total">Total: ${money(total)}</div>
+ <div style="margin-top:18px;font-size:9px;white-space:pre-wrap"><b>Terms of Agreement</b><br>${(project.terms||"").replace(/</g,"&lt;")}</div>`;
+ setTimeout(()=>window.print(),50);
+}
+function exportJSON(){
+ const blob=new Blob([JSON.stringify({project,positions},null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`${project.quote_number}.json`;a.click();URL.revokeObjectURL(a.href);
+}
+
+init();
+</script>
+</body>
+</html>
